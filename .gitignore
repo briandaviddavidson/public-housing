@@ -1,0 +1,12 @@
+node_modules/
+build/
+.DS_Store
+.env
+.env.local
+
+# Raw downloads are large and reproducible with `npm run fetch-data`.
+data/raw/
+
+# firebase
+.firebase/
+firebase-debug.log

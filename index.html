@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-VH7HLR10L7"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-VH7HLR10L7');
+    </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--
+      Served as static files, so response headers can't be set here; this meta CSP
+      is the next best thing. The sha256 allows the inline Google Analytics snippet
+      above. If you edit that snippet, update the hash (tests/csp.test.js checks it).
+      Google Maps needs maps.googleapis.com / maps.gstatic.com.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-Z0FHgzWTGyfqyWLp5eObnYRR7wdmQmy7gxoLclYoMms=' https://www.googletagmanager.com https://maps.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com https://maps.gstatic.com https://*.googleapis.com https://*.ggpht.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://maps.googleapis.com https://*.googleapis.com; worker-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="theme-color" content="#1F3A5F" />
+    <meta
+      name="description"
+      content="America stopped building public housing in the 1990s. A data story, from HUD's own records, about what's left, how old it is, and who lives there now."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&display=swap"
+      rel="stylesheet"
+    />
+    <title>Public housing, by the numbers</title>
+  </head>
+  <body>
+    <noscript>This story draws its charts with JavaScript. Please enable it to see them.</noscript>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

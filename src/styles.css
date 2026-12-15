@@ -1,0 +1,201 @@
+/* Public housing data story: the "drawing set" system.
+   Existing units are drawn solid; units that were removed are dashed outlines,
+   the way architectural plans mark construction to be demolished. */
+
+:root {
+  --blueprint: #1f3a5f;
+  --blueprint-line: #9fb6cf;
+  --paper: #eef1f2;
+  --grid: #d6dee4;
+  --concrete: #8c8f91;
+  --concrete-dark: #5d6164;
+  --brick: #a8432f;
+  --ink: #1b1f24;
+  --white: #ffffff;
+
+  --sans: 'Archivo', system-ui, sans-serif;
+  --serif: 'Source Serif 4', Georgia, serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Type scale: 1.25 (major third) from a 19px serif base. */
+  --step--1: 0.85rem;
+  --step-0: 1.1875rem;
+  --step-1: 1.48rem;
+  --step-2: 1.85rem;
+  --step-3: 2.32rem;
+  --step-4: clamp(2.4rem, 6vw, 4.2rem);
+
+  --measure: 36rem;
+  --wide: 60rem;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  /* Drafting paper: a fine 8px grid with a heavier line every 40px. */
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--grid) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--grid) 45%, transparent) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: var(--step-0);
+  line-height: 1.6;
+}
+
+a { color: var(--blueprint); text-underline-offset: 0.18em; }
+a:hover { color: var(--brick); }
+
+:focus-visible { outline: 3px solid var(--brick); outline-offset: 3px; }
+
+/* ---------- Hero: the blueprint sheet ---------- */
+
+.hero {
+  background: var(--blueprint);
+  color: var(--white);
+  padding: clamp(2.5rem, 7vw, 5.5rem) 1rem clamp(2rem, 5vw, 3.5rem);
+  background-image:
+    linear-gradient(rgba(159, 182, 207, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(159, 182, 207, 0.16) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.hero__inner { max-width: var(--wide); margin: 0 auto; }
+
+.hero h1 {
+  font-family: var(--sans);
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: var(--step-4);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  margin: 0 0 1.25rem;
+  max-width: 14ch;
+}
+
+.hero__dek {
+  font-size: var(--step-1);
+  line-height: 1.45;
+  max-width: var(--measure);
+  margin: 0 0 2rem;
+  color: #dfe8f1;
+}
+
+.hero__plan { width: 100%; height: auto; display: block; }
+.hero__plan .unit { fill: var(--white); }
+.hero__plan .unit--lost { fill: none; stroke: var(--blueprint-line); stroke-width: 1; stroke-dasharray: 2 1.5; }
+
+.hero__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin-top: 1rem;
+  font-family: var(--sans);
+  font-size: var(--step--1);
+  color: #dfe8f1;
+}
+.hero__legend span { display: inline-flex; align-items: center; gap: 0.5rem; }
+.swatch { width: 12px; height: 12px; display: inline-block; }
+.swatch--kept { background: var(--white); }
+.swatch--lost { border: 1.5px dashed var(--blueprint-line); }
+
+/* ---------- Narrative ---------- */
+
+main { padding: 0 1rem 5rem; }
+
+.prose { max-width: var(--measure); margin: 0 auto; }
+.prose p { margin: 1.4rem 0; }
+
+h2 {
+  font-family: var(--sans);
+  font-stretch: 100%;
+  font-weight: 700;
+  font-size: var(--step-2);
+  line-height: 1.15;
+  margin: 4.5rem 0 1rem;
+  color: var(--blueprint);
+  max-width: 24ch;
+}
+
+/* ---------- A chart is a drawing sheet with a title block ---------- */
+
+.sheet {
+  max-width: var(--wide);
+  margin: 2.5rem auto 3rem;
+  background: var(--white);
+  border: 1.5px solid var(--blueprint);
+  position: relative;
+}
+
+.sheet__body { padding: clamp(1rem, 3vw, 2rem); }
+
+.sheet__title {
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: var(--step-1);
+  line-height: 1.2;
+  margin: 0 0 0.35rem;
+  max-width: 34ch;
+}
+
+.sheet__caption {
+  font-size: var(--step-0);
+  margin: 0 0 1.25rem;
+  max-width: var(--measure);
+  color: var(--concrete-dark);
+}
+
+.sheet__chart { overflow-x: auto; }
+.sheet__chart svg { max-width: 100%; height: auto; font-family: var(--sans); }
+
+/* The title block: the boxed corner of an architectural drawing that says
+   what the sheet is and where it came from. Here it carries the source line. */
+.titleblock {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  border-top: 1.5px solid var(--blueprint);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.titleblock > div { padding: 0.55rem 0.8rem; }
+.titleblock__sheet {
+  border-right: 1.5px solid var(--blueprint);
+  font-weight: 500;
+  color: var(--blueprint);
+  display: flex;
+  align-items: center;
+}
+
+.loading, .notice {
+  font-family: var(--sans);
+  font-size: var(--step--1);
+  color: var(--concrete-dark);
+  padding: 2rem 0;
+}
+
+footer {
+  border-top: 1.5px solid var(--blueprint);
+  padding: 2rem 1rem 3rem;
+  font-family: var(--sans);
+  font-size: var(--step--1);
+  color: var(--concrete-dark);
+}
+footer .prose p { margin: 0.6rem 0; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
