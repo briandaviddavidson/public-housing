@@ -1,0 +1,77 @@
+{
+  "generatedAt": "2026-12-15",
+  "trend": {
+    "peak": {
+      "year": 1995,
+      "units": 1326224,
+      "edition": 1996
+    },
+    "latest": {
+      "year": 2025,
+      "units": 848351
+    },
+    "lost": 477873,
+    "pctLost": 36,
+    "yearsSincePeak": 30,
+    "perYearBeforeRad": {
+      "from": 2004,
+      "to": 2013,
+      "perYear": -3742
+    },
+    "perYearSinceRad": {
+      "from": 2013,
+      "to": 2025,
+      "perYear": -25210
+    },
+    "steepestYear": {
+      "from": 2015,
+      "to": 2016,
+      "change": -45427
+    }
+  },
+  "residents": {
+    "from": 2004,
+    "to": 2025,
+    "pctAge62Plus": [
+      32,
+      38
+    ],
+    "pctAge62PlusLow": 31,
+    "monthsWaiting": [
+      12,
+      19
+    ],
+    "monthsSinceMoveIn": [
+      103,
+      146
+    ],
+    "hhIncome": [
+      11300,
+      19743
+    ],
+    "pctLt30Median": 74,
+    "people": 1507655
+  },
+  "stock": {
+    "asOf": "2026-11-17",
+    "activeUnits": 780624,
+    "pipelineUnits": 66840,
+    "buildings": 176753,
+    "developments": 6186,
+    "agencies": 2666,
+    "pctOpenedBefore1980": 74,
+    "unitsOpenedSince1990": 97572,
+    "pctOpenedSince1990": 12,
+    "biggestDecade": {
+      "decade": 1970,
+      "units": 245589
+    },
+    "medianDecadeOpened": 1970,
+    "elevator": {
+      "buildings": 3543,
+      "units": 295873,
+      "pctBuildings": 2.2,
+      "pctUnits": 38
+    }
+  }
+}

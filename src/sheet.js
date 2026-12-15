@@ -25,7 +25,18 @@ export function sheet({ title, caption, source, alt, render }) {
   el.querySelector('.titleblock__source').textContent = `Source: ${source}`;
   const chart = el.querySelector('.sheet__chart');
   chart.setAttribute('aria-label', alt);
-  const node = render(chart);
-  if (node) chart.append(node);
+  // Draw once the sheet is in the page and knows its width, and redraw when
+  // the width changes (rotation, resize). Keep the data table's open state.
+  let lastWidth = 0;
+  const draw = () => {
+    const w = Math.round(chart.clientWidth);
+    if (!w || w === lastWidth) return;
+    lastWidth = w;
+    const wasOpen = chart.querySelector('details')?.open;
+    const node = render(chart);
+    chart.replaceChildren(...(node ? [node] : []));
+    if (wasOpen) chart.querySelector('details').open = true;
+  };
+  new ResizeObserver(draw).observe(chart);
   return el;
 }

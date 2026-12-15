@@ -77,8 +77,16 @@ async function get(url, { attempts = 4, as = 'json' } = {}) {
       const res = await fetch(url, { headers: { 'User-Agent': UA } });
       if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
       if (as === 'json') return await res.json();
-      if (as === 'text') return await res.text();
-      return Buffer.from(await res.arrayBuffer());
+      // huduser.gov answers scripted clients with 200 and an empty body, so an
+      // empty response is a failure, never a valid file.
+      if (as === 'text') {
+        const t = await res.text();
+        if (!t.length) throw new Error(`empty body for ${url}`);
+        return t;
+      }
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (!buf.length) throw new Error(`empty body for ${url}`);
+      return buf;
     } catch (err) {
       lastErr = err;
       await sleep(1000 * 2 ** i);
@@ -168,5 +176,11 @@ async function fetchPicture() {
 }
 
 for (const layer of LAYERS) await fetchLayer(layer);
-await fetchPicture();
+try {
+  await fetchPicture();
+} catch (err) {
+  // Expected today: huduser.gov blocks scripted downloads. The national series
+  // is kept in data/extracts/ and refreshed with scripts/browser/picture-extract.js.
+  log(`Picture: skipped (${err.message}). Use scripts/browser/picture-extract.js in a browser to refresh data/extracts/.`);
+}
 log('done');

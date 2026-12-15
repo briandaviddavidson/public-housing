@@ -1,0 +1,37 @@
+{
+  "_about": "National public housing rows from HUD's Picture of Subsidized Households, extracted with scripts/browser/picture-extract.js because huduser.gov returns empty bodies to non-browser clients. Values are copied as published; see data/quality-report.md for unit and definition notes.",
+  "_columns": ["total_units", "total_occupied", "pct_occupied", "people_total", "hh_income", "pct_median", "pct_lt30_median", "pct_age62plus", "pct_disabled_all", "months_waiting", "months_from_movein", "rent_per_month", "spending_per_month", "pct_female_head_child"],
+  "_extractedAt": "2026-12-15",
+  "modern": {
+    "2025": { "file": "US_2025_2020census.xlsx", "row": "Public Housing / N/A (total of PH, MTW and PH, non-MTW)", "values": [848351, 772585, 91, 1507655, 19743, 24, 74, 38, 23, 19, 146, 439, 856, 31] },
+    "2024": { "file": "US_2024_2020census.xlsx", "row": "Public Housing / NA", "values": [872153, null, 92, 1559149, 19050, 24, 73, 38, 23, 19, 144, 422, 869, 31] },
+    "2023": { "file": "US_2023_2020census.xlsx", "row": "Public Housing / NA", "values": [886235, null, 92, 1604633, 18284, 25, 72, 37, 23, 20, 142, 402, 866, 32] },
+    "2022": { "file": "US_2022_2020census.xlsx", "row": "Public Housing / NA", "values": [907550, null, 92, 1645390, 17033, 24, 73, 36, 24, 19, 139, 374, 787, 32] },
+    "2021": { "file": "US_2021.xlsx", "row": "Public Housing / NA", "values": [931624, null, 93, 1731689, 15945, 24, 74, 35, 24, 21, 140, 354, 701, 33] },
+    "2020": { "file": "US_2020.xlsx", "row": "Public Housing / NA", "values": [957971, null, 94, 1823806, 15521, 24, 74, 35, 24, 21, 139, 346, 732, 33] },
+    "2019": { "file": "US_2019.xlsx", "row": "Public Housing / NA", "values": [987133, null, 94, 1909223, 15738, 25, 72, 34, 24, 19, 132, 348, 640, 33] },
+    "2018": { "file": "US_2018.xlsx", "row": "Public Housing / NA", "values": [1015505, null, 94, 1985172, 15183, 25, 72, 33, 22, 19, 125, 336, 614, 34] },
+    "2017": { "file": "US_2017.xlsx", "row": "Public Housing / NA", "values": [1040888, null, 95, 2070627, 14753, 25, 71, 33, 21, 18, 122, 327, 511, 34] },
+    "2016": { "file": "US_2016.xlsx", "row": "Public Housing / NA", "values": [1074437, null, 95, 2156728, 14567, 26, 71, 32, 21, 18, 120, 320, 508, 35] },
+    "2015": { "file": "US_2015.xlsx", "row": "Public Housing / NA", "values": [1119864, null, 94, 2237807, 14368, 26, 71, 32, 21, 18, 119, 310, 489, 35] },
+    "2014": { "file": "US_2014.xlsx", "row": "Public Housing / NA", "values": [1141596, null, 94, 2294333, 14066, 26, 71, 31, 20, 17, 116, 297, 482, 35] },
+    "2013": { "file": "US_2013.xlsx", "row": "Public Housing / A", "values": [1150867, null, 94, 2335397.52967626, 13723.9207171699, 25, 72, 31, 20, 13.434656423723, 108.454928041521, 274.844014330759, 512.492794818773, 36] },
+    "2012": { "file": "US_2012_2010geography.xlsx", "row": "Public Housing / A", "values": [1156839, null, 94, 2323674.55690492, 13529.3326163699, 25, 73, 31, 20, 12.7947090379164, 106.924822912594, 269.629516313645, 511.717471097853, 36] },
+    "2011": { "file": "US_2011.xlsx", "row": "Public Housing / A", "values": [1159913, null, 93, 2323003.83478773, 13267.4652326999, 25, 73, 31, 19, 12.4611323534069, 106.533136678157, 263.53597671296, 504.643966711539, 36] },
+    "2010": { "file": "US_2010.xlsx", "row": "Public Housing / A", "values": [1168503, null, 91, 2246139.69706118, 13218.5489174715, 25, 72, 31, 19, 11.2828417967723, 107.403726232406, 264.535798429993, 545.60442610706, 36] },
+    "2009": { "file": "US_2009.xlsx", "row": "Public Housing / A", "values": [1181938, null, 89, 2213736.96910009, 13346.4397458114, 26, 71, 31, 19, 9.54164094679727, 106.076974951799, 264.354568258868, 567.479727392354, 37] },
+    "2008": { "file": "picture2008/2008_us.xlsx", "row": "PH / -1", "incomeInThousands": true, "values": [1155557, null, 93, 2244082, 13.6, 25, 71, 31, 19, 10, 104, 255, 512, 37] },
+    "2007": { "file": "picture2007/2007_us.xlsx", "row": "PH / -1", "incomeInThousands": true, "values": [1193567, null, 91, 2195398, 13, 25, 72, 31, 18, 15, 103, 247, 464, 37] },
+    "2006": { "file": "picture2006/2006_us.xlsx", "row": "PH / -1", "incomeInThousands": true, "values": [1157775, null, 94, 2134856, 12.5, 24, 71, 31, 18, 16, 102, 237, 434, 38] },
+    "2005": { "file": "picture2005/2005_us.xlsx", "row": "PH / -1", "incomeInThousands": true, "values": [1169505, null, 92, 2019407, 11.7, 23, 75, 31, 17, 11, 102, 222, 358, 38] },
+    "2004": { "file": "picture2004/2004_us.xlsx", "row": "PH / -1", "incomeInThousands": true, "values": [1184541, null, 90, 2016726, 11.3, 22, 72, 32, 17, 12, 103, 215, 458, 38] }
+  },
+  "legacy": {
+    "2000": { "file": "picture2000/all_pha_2000.zip (All_PHA_2000.txt)", "method": "sum of total_units over 3,171 PHA rows with program_label PH", "total_units": 1281833 },
+    "1998": { "file": "statedata98/HUD4US3.TXT", "row": "13 PUBLIC (US TOTAL block)", "total_units": 1300493, "indianHousingSeparate": 72885 },
+    "1997": { "file": "statedata97/HUD3US3.TXT", "row": "13 PUBLIC (US TOTAL block)", "total_units": 1321717, "indianHousingSeparate": 69755 },
+    "1996": { "file": "statedata96/hud2us3.TXT", "row": "13 PUBLIC (US TOTAL block)", "total_units": 1326224, "indianHousingSeparate": 67744, "note": "Unit counts as of 9/95 per HUD's timeliness table." },
+    "1993": { "file": "hud1.zip (HUD1SAMP.TXT)", "row": "U S TOTAL", "occupiedUnitsInclIndian": 1306000, "indianOfficesOccupied": 78403, "note": "Occupied units (rounded), Public + Indian housing. Different measure from total_units; not plotted on the trend line." },
+    "1977": { "file": "pic77doc.txt", "note": "Doc states Public and Indian Housing had about 1.1 million units in the 1970s, including Section 23 leased housing. Context only." }
+  }
+}

@@ -1,0 +1,111 @@
+{
+ "asOf": "2026-11-17",
+ "activeUnits": 780624,
+ "pipelineUnits": 66840,
+ "otherUnits": 148,
+ "buildings": 176753,
+ "developments": 6186,
+ "agencies": 2666,
+ "radFlaggedUnits": 35587,
+ "byDecade": [
+  {
+   "decade": 1930,
+   "active": 6615,
+   "pipeline": 1721,
+   "buildings": 614
+  },
+  {
+   "decade": 1940,
+   "active": 53917,
+   "pipeline": 7417,
+   "buildings": 6619
+  },
+  {
+   "decade": 1950,
+   "active": 114552,
+   "pipeline": 10641,
+   "buildings": 21772
+  },
+  {
+   "decade": 1960,
+   "active": 174119,
+   "pipeline": 12216,
+   "buildings": 40813
+  },
+  {
+   "decade": 1970,
+   "active": 228220,
+   "pipeline": 17369,
+   "buildings": 43096
+  },
+  {
+   "decade": 1980,
+   "active": 112394,
+   "pipeline": 8220,
+   "buildings": 30864
+  },
+  {
+   "decade": 1990,
+   "active": 34196,
+   "pipeline": 2825,
+   "buildings": 12295
+  },
+  {
+   "decade": 2000,
+   "active": 29807,
+   "pipeline": 4890,
+   "buildings": 12698
+  },
+  {
+   "decade": 2010,
+   "active": 23710,
+   "pipeline": 1375,
+   "buildings": 7039
+  },
+  {
+   "decade": 2020,
+   "active": 712,
+   "pipeline": 57,
+   "buildings": 189
+  }
+ ],
+ "unitsNoYearOpened": 2491,
+ "byType": [
+  {
+   "type": "SF",
+   "label": "Single-family house",
+   "buildings": 31176,
+   "units": 30363
+  },
+  {
+   "type": "SD",
+   "label": "Semi-detached",
+   "buildings": 65639,
+   "units": 128785
+  },
+  {
+   "type": "RW",
+   "label": "Rowhouse / townhouse",
+   "buildings": 46282,
+   "units": 204014
+  },
+  {
+   "type": "WU",
+   "label": "Walk-up apartments",
+   "buildings": 14883,
+   "units": 121585
+  },
+  {
+   "type": "ES",
+   "label": "Elevator building",
+   "buildings": 3543,
+   "units": 295873
+  },
+  {
+   "type": "OTHER",
+   "label": "Other",
+   "buildings": 5,
+   "units": 4
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+// Computes every number the story's captions use into data/findings.json.
+// Captions are written from these values; nothing in the text is asserted
+// without being computed here.
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const P = (f) => path.join(ROOT, 'data', 'processed', f);
+const read = async (f) => JSON.parse(await fs.readFile(P(f), 'utf8'));
+
+const trend = await read('national_trend.json');
+const stock = await read('stock_summary.json');
+
+// ---- trend
+const peak = trend.reduce((a, b) => (b.units > a.units ? b : a));
+const latest = trend[trend.length - 1];
+const lost = peak.units - latest.units;
+
+// Average annual change over a span, using the points that exist.
+const rate = (from, to) => {
+  const a = trend.find((r) => r.year === from), b = trend.find((r) => r.year === to);
+  return Math.round((b.units - a.units) / (to - from));
+};
+// RAD (Rental Assistance Demonstration) was authorized in the FY2012
+// appropriations act; first conversions closed in 2013.
+const pre = { from: 2004, to: 2013, perYear: rate(2004, 2013) };
+const post = { from: 2013, to: latest.year, perYear: rate(2013, latest.year) };
+
+let steepest = null;
+for (let i = 1; i < trend.length; i++) {
+  const a = trend[i - 1], b = trend[i];
+  if (b.year - a.year !== 1) continue;
+  const d = b.units - a.units;
+  if (!steepest || d < steepest.change) steepest = { from: a.year, to: b.year, change: d };
+}
+
+// ---- residents (2004 is the first year with resident data in this series)
+const firstRes = trend.find((r) => r.pctAge62Plus != null);
+const residents = {
+  from: firstRes.year, to: latest.year,
+  pctAge62Plus: [firstRes.pctAge62Plus, latest.pctAge62Plus],
+  pctAge62PlusLow: Math.min(...trend.filter((r) => r.pctAge62Plus != null).map((r) => r.pctAge62Plus)),
+  monthsWaiting: [firstRes.monthsWaiting, latest.monthsWaiting],
+  monthsSinceMoveIn: [firstRes.monthsSinceMoveIn, latest.monthsSinceMoveIn],
+  hhIncome: [firstRes.hhIncome, latest.hhIncome],
+  pctLt30Median: latest.pctLt30Median,
+  people: latest.people,
+};
+
+// ---- age of the stock (units in active + pipeline buildings, by year opened)
+const dec = stock.byDecade.map((d) => ({ ...d, total: d.active + d.pipeline }));
+const totalDated = dec.reduce((s, d) => s + d.total, 0);
+const before1980 = dec.filter((d) => d.decade < 1980).reduce((s, d) => s + d.total, 0);
+const since1990 = dec.filter((d) => d.decade >= 1990).reduce((s, d) => s + d.total, 0);
+const biggestDecade = dec.reduce((a, b) => (b.total > a.total ? b : a));
+// Units-weighted median decade opened.
+let acc = 0, medianDecade = null;
+for (const d of dec) { acc += d.total; if (acc >= totalDated / 2) { medianDecade = d.decade; break; } }
+
+// ---- building types
+const activeUnits = stock.byType.reduce((s, t) => s + t.units, 0);
+const activeBuildings = stock.byType.reduce((s, t) => s + t.buildings, 0);
+const elev = stock.byType.find((t) => t.type === 'ES');
+
+const findings = {
+  generatedAt: new Date().toISOString().slice(0, 10),
+  trend: {
+    peak: { year: peak.year, units: peak.units, edition: peak.edition },
+    latest: { year: latest.year, units: latest.units },
+    lost, pctLost: Math.round((lost / peak.units) * 100),
+    yearsSincePeak: latest.year - peak.year,
+    perYearBeforeRad: pre, perYearSinceRad: post,
+    steepestYear: steepest,
+  },
+  residents,
+  stock: {
+    asOf: stock.asOf,
+    activeUnits: stock.activeUnits, pipelineUnits: stock.pipelineUnits,
+    buildings: stock.buildings, developments: stock.developments, agencies: stock.agencies,
+    pctOpenedBefore1980: Math.round((before1980 / totalDated) * 100),
+    unitsOpenedSince1990: since1990, pctOpenedSince1990: Math.round((since1990 / totalDated) * 100),
+    biggestDecade: { decade: biggestDecade.decade, units: biggestDecade.total },
+    medianDecadeOpened: medianDecade,
+    elevator: { buildings: elev.buildings, units: elev.units, pctBuildings: +((elev.buildings / activeBuildings) * 100).toFixed(1), pctUnits: Math.round((elev.units / activeUnits) * 100) },
+  },
+};
+
+await fs.writeFile(path.join(ROOT, 'data', 'findings.json'), JSON.stringify(findings, null, 2));
+console.log(JSON.stringify(findings, null, 2));
