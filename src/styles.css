@@ -199,6 +199,24 @@ h2 {
 .chart-legend span { display: inline-flex; align-items: center; gap: 0.45rem; }
 .chart-legend__swatch { width: 12px; height: 12px; display: inline-block; border-radius: 2px; }
 
+/* Map with year slider */
+.map__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.75rem; font-family: var(--sans); }
+.map__play {
+  font-family: var(--sans); font-size: 0.9rem; font-weight: 600; min-width: 5rem;
+  padding: 0.45rem 0.9rem; border: 1.5px solid var(--blueprint); border-radius: 0;
+  background: var(--blueprint); color: var(--white); cursor: pointer;
+}
+.map__slider { flex: 1 1 14rem; display: flex; }
+.map__slider input { width: 100%; accent-color: var(--blueprint); }
+.map__readout { flex: 1 1 100%; margin: 0; font-size: var(--step--1); color: var(--ink); min-height: 2.6em; }
+.map__frame { position: relative; }
+.map__tip {
+  position: absolute; transform: translate(12px, -50%); pointer-events: none; z-index: 2;
+  background: var(--white); border: 1px solid var(--blueprint); padding: 0.45rem 0.6rem;
+  font-family: var(--sans); font-size: 0.8rem; line-height: 1.35; max-width: 15rem; box-shadow: 2px 2px 0 rgba(31, 58, 95, 0.15);
+}
+.map__tip--left { transform: translate(calc(-100% - 12px), -50%); }
+
 .multiples { display: grid; gap: 1.5rem 24px; }
 .multiples__title { font-family: var(--sans); font-weight: 600; font-size: var(--step--1); margin: 0 0 0.25rem; }
 

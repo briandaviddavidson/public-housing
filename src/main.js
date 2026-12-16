@@ -101,9 +101,9 @@ if (!f) {
   ]));
   main.append(lazySheet({
     title: `One in ${['zero','one','two','three','four','five','six','seven','eight','nine'][a.nycha.oneIn] ?? a.nycha.oneIn} public housing units belongs to New York City's housing authority`,
-    caption: `NYCHA runs ${fmt.format(a.nycha.units)} units, ${a.nycha.pct}% of the national total. Puerto Rico's agency is next with ${fmt.format(a.puertoRico.units)} (${a.puertoRico.pct}%). The ten largest agencies together hold ${a.top10Pct}% of all units.`,
-    source: 'HUD Public Housing Developments (eGIS). One dot per HUD project, sized by units; locations geocoded by HUD.',
-    alt: `Dot map of ${fmt.format(z.developments)} public housing developments across the U.S. and territories, sized by units. Largest clusters: New York City, Puerto Rico, and older cities of the Northeast and Midwest. A table of units by state follows.`,
+    caption: `NYCHA runs ${fmt.format(a.nycha.units)} units, ${a.nycha.pct}% of the national total. Puerto Rico's agency is next with ${fmt.format(a.puertoRico.units)} (${a.puertoRico.pct}%). The ten largest agencies together hold ${a.top10Pct}% of all units. Drag the slider or press Play to see today's developments appear in the year they opened; developments that have since been demolished aren't in HUD's current records, so they don't appear.`,
+    source: 'HUD Public Housing Developments and Buildings (eGIS). One dot per HUD project, sized by units. County and state boundaries: U.S. Census Bureau via us-atlas.',
+    alt: `Dot map of ${fmt.format(z.developments)} public housing developments across the U.S. and territories, sized by units, over county boundaries, with a slider that shows developments by the year they opened. Largest clusters: New York City, Puerto Rico, and older cities of the Northeast and Midwest. A table of units by state follows.`,
   }, (el) => Promise.all([loadDevelopments(), import('./charts/map.js')]).then(([d, m]) => m.renderMap(el, d.rows, f, geo))));
 
   main.append(section('Who lives there now', [
