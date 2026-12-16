@@ -65,6 +65,26 @@ const activeUnits = stock.byType.reduce((s, t) => s + t.units, 0);
 const activeBuildings = stock.byType.reduce((s, t) => s + t.buildings, 0);
 const elev = stock.byType.find((t) => t.type === 'ES');
 
+// ---- size, agencies, states
+const geo = await read('size_geo_summary.json');
+const bins = geo.sizeBins;
+const devTotal = bins.reduce((s, b) => s + b.developments, 0);
+const unitTotal = bins.reduce((s, b) => s + b.units, 0);
+const small = bins.filter((b) => b.hi != null && b.hi < 100);
+const big = bins.filter((b) => b.lo >= 200);
+const largestBin = bins[bins.length - 1];
+const nycha = geo.agencies.find((a) => a.code === 'NY005');
+const pr = geo.agencies.find((a) => a.code === 'RQ005');
+const top10 = geo.agencies.slice(0, 10).reduce((s, a) => s + a.units, 0);
+const agencyUnits = [...geo.agencyUnits].sort((a, b) => a - b);
+const smallAgencies = agencyUnits.filter((u) => u < 250).length;
+
+// ---- residents, as small multiples
+const resSeries = trend.filter((r) => r.pctAge62Plus != null).map((r) => ({
+  year: r.year, pctAge62Plus: r.pctAge62Plus, monthsWaiting: r.monthsWaiting,
+  yearsInPlace: r.monthsSinceMoveIn != null ? +(r.monthsSinceMoveIn / 12).toFixed(1) : null,
+}));
+
 const findings = {
   generatedAt: new Date().toISOString().slice(0, 10),
   trend: {
@@ -83,9 +103,31 @@ const findings = {
     pctOpenedBefore1980: Math.round((before1980 / totalDated) * 100),
     unitsOpenedSince1990: since1990, pctOpenedSince1990: Math.round((since1990 / totalDated) * 100),
     biggestDecade: { decade: biggestDecade.decade, units: biggestDecade.total },
+    pct60s70s: Math.round((dec.filter((d) => d.decade === 1960 || d.decade === 1970).reduce((s, d) => s + d.total, 0) / totalDated) * 100),
+    units2010s: dec.find((d) => d.decade === 2010)?.total ?? 0,
+    pipelinePctBefore1980: Math.round((dec.filter((d) => d.decade < 1980).reduce((s, d) => s + d.pipeline, 0) / dec.reduce((s, d) => s + d.pipeline, 0)) * 100),
     medianDecadeOpened: medianDecade,
     elevator: { buildings: elev.buildings, units: elev.units, pctBuildings: +((elev.buildings / activeBuildings) * 100).toFixed(1), pctUnits: Math.round((elev.units / activeUnits) * 100) },
   },
+  size: {
+    developments: devTotal, units: unitTotal,
+    under100: { developments: small.reduce((s, b) => s + b.developments, 0), units: small.reduce((s, b) => s + b.units, 0) },
+    pctDevsUnder100: Math.round((small.reduce((s, b) => s + b.developments, 0) / devTotal) * 100),
+    pctUnitsUnder100: Math.round((small.reduce((s, b) => s + b.units, 0) / unitTotal) * 100),
+    pctDevs200Plus: Math.round((big.reduce((s, b) => s + b.developments, 0) / devTotal) * 100),
+    pctUnits200Plus: Math.round((big.reduce((s, b) => s + b.units, 0) / unitTotal) * 100),
+    thousandPlus: { developments: largestBin.developments, units: largestBin.units },
+  },
+  agencies: {
+    count: geo.agencyCount,
+    nycha: { units: nycha.units, pct: Math.round((nycha.units / geo.totalUnits) * 100), oneIn: Math.round(geo.totalUnits / nycha.units) },
+    puertoRico: { units: pr.units, pct: Math.round((pr.units / geo.totalUnits) * 100) },
+    top10Pct: Math.round((top10 / geo.totalUnits) * 100),
+    under250: smallAgencies, pctUnder250: Math.round((smallAgencies / agencyUnits.length) * 100),
+    medianUnits: agencyUnits[Math.floor(agencyUnits.length / 2)],
+  },
+  states: geo.states.slice(0, 5),
+  residentSeries: resSeries,
 };
 
 await fs.writeFile(path.join(ROOT, 'data', 'findings.json'), JSON.stringify(findings, null, 2));

@@ -129,6 +129,92 @@ await writeJson('stock_summary.json', {
   byType,
 });
 
+// ---------------------------------------------------------------- developments
+// One row per HUD project (a "development" in the layer). HUD sometimes splits
+// one campus into several project codes (Queensbridge is NY005000050 and
+// NY005005050), so "development" here means HUD's unit of record.
+const { rows: rawDevs, meta: dMeta } = await readLayer(RAW, 'developments');
+const devLayer = rawDevs.map(cleanRow);
+if (dMeta.count !== devLayer.length) note('Developments', `Layer reported ${fmt(dMeta.count)} records but ${fmt(devLayer.length)} were read.`);
+
+const bByDev = new Map();
+for (const b of buildings) {
+  if (b.status === 'other') continue;
+  const rec = bByDev.get(b.DEVELOPMENT_CODE) ?? { years: [], typeUnits: {}, pipeline: 0, buildings: 0, rad: false };
+  if (b.yearOpened != null) for (let i = 0; i < Math.max(1, b.ACC_UNITS); i++) rec.years.push(b.yearOpened);
+  rec.typeUnits[b.type] = (rec.typeUnits[b.type] ?? 0) + b.ACC_UNITS;
+  if (b.status !== 'active') rec.pipeline += b.ACC_UNITS;
+  rec.rad ||= b.rad;
+  rec.buildings++;
+  bByDev.set(b.DEVELOPMENT_CODE, rec);
+}
+const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+const titleCase = (s) => (s ?? '').toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/\b(Ii|Iii|Iv|Vi|Vii)\b/g, (m) => m.toUpperCase());
+
+let noBuildings = 0, noLatLon = 0, impreciseGeo = 0;
+const developments = [];
+for (const d of devLayer) {
+  const b = bByDev.get(d.DEVELOPMENT_CODE);
+  if (!b) noBuildings++;
+  if (d.LAT == null || d.LON == null) { noLatLon++; continue; }
+  if (!d._preciseGeo) impreciseGeo++;
+  const mainType = b ? Object.entries(b.typeUnits).sort((x, y) => y[1] - x[1])[0]?.[0] : null;
+  developments.push({
+    id: d.DEVELOPMENT_CODE,
+    name: titleCase(d.PROJECT_NAME),
+    pha: d.PARTICIPANT_CODE,
+    phaName: d.FORMAL_PARTICIPANT_NAME,
+    city: titleCase(d.STD_CITY), st: d.STD_ST, zip: d.STD_ZIP5,
+    lat: +d.LAT.toFixed(5), lon: +d.LON.toFixed(5), precise: d._preciseGeo,
+    units: d.ACC_UNITS,
+    pipeline: b?.pipeline ?? 0,
+    yearOpened: b ? median(b.years) : null,
+    buildings: b?.buildings ?? null,
+    type: mainType,
+    scattered: d.SCATTERED_SITE_IND === 'Y',
+    rad: b?.rad ?? false,
+    pctOccupied: d.PCT_OCCUPIED,
+    rent: d.RENT_PER_MONTH, income: d.HH_INCOME, pct62: d.PCT_AGE62PLUS,
+    // HUD writes 0 months waiting for 1,000+ projects (most of NYCHA); that reads
+    // as "no admissions data," not an instant move-in, so it's treated as unknown.
+    waitMonths: d.MONTHS_WAITING > 0 ? d.MONTHS_WAITING : null, monthsInPlace: d.MONTHS_FROM_MOVEIN,
+  });
+}
+note('Developments', `HUD splits some campuses into more than one project code (Queensbridge Houses is two), so sizes are per HUD project. ${fmt(developments.length)} projects are mapped.`);
+note('Developments', `${fmt(noLatLon)} project has no coordinates and is left off the map and lookup. ${fmt(impreciseGeo)} are geocoded only to a ZIP or tract centroid (HUD geocode level other than R or 4); they are drawn but flagged "approximate location" in the lookup.`);
+note('Developments', `${fmt(noBuildings)} projects have no matching active or pipeline buildings, so their year opened and building type are unknown.`);
+note('Developments', `Resident averages are suppressed (-4) for ${fmt(devLayer.filter((d) => d._suppressed).length)} projects with 10 or fewer reporting households; the lookup shows "not reported" for those.`);
+note('Developments', `${fmt(devLayer.filter((d) => d.MONTHS_WAITING === 0).length)} projects report an average wait of exactly 0 months (including most of NYCHA). That reads as missing admissions data rather than instant move-ins, so the lookup shows it as not available.`);
+note('Developments', '"Year opened" for a project is the units-weighted median of its buildings\' dates of full availability.');
+// Compact for the browser: agency names in a lookup table, percentages rounded.
+const round = (v) => (v == null ? null : Math.round(v));
+const devFields = Object.keys(developments[0]).filter((k) => k !== 'phaName');
+await fs.writeFile(path.join(OUT, 'developments.json'), JSON.stringify({
+  agencies: Object.fromEntries(developments.map((d) => [d.pha, d.phaName])),
+  fields: devFields,
+  rows: developments.map((d) => devFields.map((k) => (['pctOccupied', 'pct62', 'rent', 'income', 'waitMonths', 'monthsInPlace'].includes(k) ? round(d[k]) : d[k]))),
+}));
+
+// Size distribution of projects.
+const SIZE_BINS = [[1, 24], [25, 49], [50, 99], [100, 199], [200, 499], [500, 999], [1000, Infinity]];
+const sizeBins = SIZE_BINS.map(([lo, hi]) => {
+  const ds = devLayer.filter((d) => d.ACC_UNITS >= lo && d.ACC_UNITS <= hi);
+  return { label: hi === Infinity ? `${fmt(lo)}+` : `${lo}–${hi}`, lo, hi: hi === Infinity ? null : hi, developments: ds.length, units: ds.reduce((s, d) => s + d.ACC_UNITS, 0) };
+});
+const zeroUnit = devLayer.filter((d) => d.ACC_UNITS < 1).length;
+if (zeroUnit) note('Developments', `${fmt(zeroUnit)} projects report 0 ACC units (fully in disposition) and are left out of the size chart.`);
+
+// Agencies and states.
+const sumBy = (rows, key) => {
+  const m = new Map();
+  for (const r of rows) m.set(r[key], (m.get(r[key]) ?? 0) + r.ACC_UNITS);
+  return m;
+};
+const phaNames = new Map(devLayer.map((d) => [d.PARTICIPANT_CODE, d.FORMAL_PARTICIPANT_NAME]));
+const agencies = [...sumBy(devLayer, 'PARTICIPANT_CODE')].map(([code, units]) => ({ code, name: phaNames.get(code), units })).sort((a, b) => b.units - a.units);
+const states = [...sumBy(devLayer, 'STD_ST')].map(([st, units]) => ({ st, units })).sort((a, b) => b.units - a.units);
+await writeJson('size_geo_summary.json', { sizeBins, agencies: agencies.slice(0, 25), agencyCount: agencies.length, agencyUnits: agencies.map((a) => a.units), states, totalUnits: devLayer.reduce((s, d) => s + d.ACC_UNITS, 0) });
+
 // ---------------------------------------------------------------- quality report
 const sections = [...new Set(issues.map((i) => i.section))];
 const report = [

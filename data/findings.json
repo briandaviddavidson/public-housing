@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15",
+  "generatedAt": "2026-12-16",
   "trend": {
     "peak": {
       "year": 1995,
@@ -66,6 +66,9 @@
       "decade": 1970,
       "units": 245589
     },
+    "pct60s70s": 51,
+    "units2010s": 25085,
+    "pipelinePctBefore1980": 74,
     "medianDecadeOpened": 1970,
     "elevator": {
       "buildings": 3543,
@@ -73,5 +76,193 @@
       "pctBuildings": 2.2,
       "pctUnits": 38
     }
-  }
+  },
+  "size": {
+    "developments": 6139,
+    "units": 847612,
+    "under100": {
+      "developments": 3278,
+      "units": 150909
+    },
+    "pctDevsUnder100": 53,
+    "pctUnitsUnder100": 18,
+    "pctDevs200Plus": 18,
+    "pctUnits200Plus": 53,
+    "thousandPlus": {
+      "developments": 80,
+      "units": 120354
+    }
+  },
+  "agencies": {
+    "count": 2665,
+    "nycha": {
+      "units": 143129,
+      "pct": 17,
+      "oneIn": 6
+    },
+    "puertoRico": {
+      "units": 53513,
+      "pct": 6
+    },
+    "top10Pct": 31,
+    "under250": 2082,
+    "pctUnder250": 78,
+    "medianUnits": 99
+  },
+  "states": [
+    {
+      "st": "NY",
+      "units": 167292
+    },
+    {
+      "st": "PA",
+      "units": 53789
+    },
+    {
+      "st": "PR",
+      "units": 53513
+    },
+    {
+      "st": "IL",
+      "units": 39981
+    },
+    {
+      "st": "TX",
+      "units": 38506
+    }
+  ],
+  "residentSeries": [
+    {
+      "year": 2004,
+      "pctAge62Plus": 32,
+      "monthsWaiting": 12,
+      "yearsInPlace": 8.6
+    },
+    {
+      "year": 2005,
+      "pctAge62Plus": 31,
+      "monthsWaiting": 11,
+      "yearsInPlace": 8.5
+    },
+    {
+      "year": 2006,
+      "pctAge62Plus": 31,
+      "monthsWaiting": 16,
+      "yearsInPlace": 8.5
+    },
+    {
+      "year": 2007,
+      "pctAge62Plus": 31,
+      "monthsWaiting": 15,
+      "yearsInPlace": 8.6
+    },
+    {
+      "year": 2008,
+      "pctAge62Plus": 31,
+      "monthsWaiting": 10,
+      "yearsInPlace": 8.7
+    },
+    {
+      "year": 2009,
+      "pctAge62Plus": 31,
+      "monthsWaiting": 9.5,
+      "yearsInPlace": 8.8
+    },
+    {
+      "year": 2010,
+      "pctAge62Plus": 31,
+      "monthsWaiting": 11.3,
+      "yearsInPlace": 8.9
+    },
+    {
+      "year": 2011,
+      "pctAge62Plus": 31,
+      "monthsWaiting": 12.5,
+      "yearsInPlace": 8.9
+    },
+    {
+      "year": 2012,
+      "pctAge62Plus": 31,
+      "monthsWaiting": 12.8,
+      "yearsInPlace": 8.9
+    },
+    {
+      "year": 2013,
+      "pctAge62Plus": 31,
+      "monthsWaiting": 13.4,
+      "yearsInPlace": 9
+    },
+    {
+      "year": 2014,
+      "pctAge62Plus": 31,
+      "monthsWaiting": 17,
+      "yearsInPlace": 9.7
+    },
+    {
+      "year": 2015,
+      "pctAge62Plus": 32,
+      "monthsWaiting": 18,
+      "yearsInPlace": 9.9
+    },
+    {
+      "year": 2016,
+      "pctAge62Plus": 32,
+      "monthsWaiting": 18,
+      "yearsInPlace": 10
+    },
+    {
+      "year": 2017,
+      "pctAge62Plus": 33,
+      "monthsWaiting": 18,
+      "yearsInPlace": 10.2
+    },
+    {
+      "year": 2018,
+      "pctAge62Plus": 33,
+      "monthsWaiting": 19,
+      "yearsInPlace": 10.4
+    },
+    {
+      "year": 2019,
+      "pctAge62Plus": 34,
+      "monthsWaiting": 19,
+      "yearsInPlace": 11
+    },
+    {
+      "year": 2020,
+      "pctAge62Plus": 35,
+      "monthsWaiting": 21,
+      "yearsInPlace": 11.6
+    },
+    {
+      "year": 2021,
+      "pctAge62Plus": 35,
+      "monthsWaiting": 21,
+      "yearsInPlace": 11.7
+    },
+    {
+      "year": 2022,
+      "pctAge62Plus": 36,
+      "monthsWaiting": 19,
+      "yearsInPlace": 11.6
+    },
+    {
+      "year": 2023,
+      "pctAge62Plus": 37,
+      "monthsWaiting": 20,
+      "yearsInPlace": 11.8
+    },
+    {
+      "year": 2024,
+      "pctAge62Plus": 38,
+      "monthsWaiting": 19,
+      "yearsInPlace": 12
+    },
+    {
+      "year": 2025,
+      "pctAge62Plus": 38,
+      "monthsWaiting": 19,
+      "yearsInPlace": 12.2
+    }
+  ]
 }
