@@ -49,7 +49,7 @@ const stateLines = mesh(us, us.objects.states, (a, b) => a !== b);
 const outline = mesh(us, us.objects.states, (a, b) => a === b);
 
 // Survives redraws on resize, so the slider keeps its place.
-const state = { year: null, playing: null, counties: true, view: 'dots', metric: HAS_POP ? 'perCapita' : 'units' };
+const state = { year: null, playing: null, view: 'dots', metric: HAS_POP ? 'perCapita' : 'units' };
 
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -86,7 +86,6 @@ export function renderMap(el, devs, f, geo) {
       <button type="button" data-view="dots" aria-pressed="${state.view === 'dots'}">Developments</button>
       <button type="button" data-view="counties" aria-pressed="${state.view === 'counties'}">Counties</button>
     </div>
-    <label class="map__toggle"><input type="checkbox" ${state.counties ? 'checked' : ''} /> County lines</label>
     <div class="map__view map__metric" role="group" aria-label="County shading"${HAS_POP ? '' : ' hidden'}>
       ${Object.entries(METRICS).map(([k, m]) => `<button type="button" data-metric="${k}" aria-pressed="${state.metric === k}">${m.label}</button>`).join('')}
     </div>
@@ -94,12 +93,10 @@ export function renderMap(el, devs, f, geo) {
   const playBtn = controls.querySelector('.map__play');
   const slider = controls.querySelector('input');
   const readout = controls.querySelector('.map__readout');
-  const countyToggle = controls.querySelector('.map__toggle input');
 
   const viewBtns = [...controls.querySelectorAll('.map__view button[data-view]')];
   const metricGroup = controls.querySelector('.map__metric');
   const metricBtns = [...metricGroup.querySelectorAll('button')];
-  const toggleLabel = controls.querySelector('.map__toggle');
 
   const key = document.createElement('div');
   key.className = 'chart-legend map__key';
@@ -122,12 +119,7 @@ export function renderMap(el, devs, f, geo) {
   const land = svg.append('path').datum(statesGeo).attr('d', path).attr('fill', '#f3f6f8');
   const countyFill = svg.append('g').selectAll('path').data(countiesGeo).join('path')
     .attr('d', path).attr('fill', 'none').attr('class', 'map__county');
-  const counties = svg.append('path').datum(countyLines).attr('d', path).attr('fill', 'none').attr('stroke', '#d3dce3').attr('stroke-width', narrow ? 0.25 : 0.45)
-    .attr('display', state.counties ? null : 'none');
-  countyToggle.addEventListener('change', () => {
-    state.counties = countyToggle.checked;
-    setView(state.view);
-  });
+  svg.append('path').datum(countyLines).attr('d', path).attr('fill', 'none').attr('stroke', '#d3dce3').attr('stroke-width', narrow ? 0.25 : 0.45);
   svg.append('path').datum(stateLines).attr('d', path).attr('fill', 'none').attr('stroke', '#a9bccc').attr('stroke-width', narrow ? 0.6 : 0.8);
   svg.append('path').datum(outline).attr('d', path).attr('fill', 'none').attr('stroke', '#9fb6cf').attr('stroke-width', 0.9);
 
@@ -166,9 +158,9 @@ export function renderMap(el, devs, f, geo) {
     ring.attr('display', choro ? 'none' : null);
     countyFill.attr('pointer-events', choro ? 'all' : 'none');
     land.attr('fill', choro ? '#ffffff' : '#f3f6f8');
-    counties.attr('display', choro || state.counties ? null : 'none');
-    toggleLabel.hidden = choro;
-    metricGroup.hidden = !choro || !HAS_POP;
+    // Hidden, not removed, in the dots view, so the controls don't shift between views.
+    metricGroup.style.visibility = choro ? 'visible' : 'hidden';
+    metricGroup.toggleAttribute('aria-hidden', !choro);
     metricBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.metric === state.metric)));
     key.innerHTML = choro ? countiesKey() : dotsKey;
     apply(state.year);
