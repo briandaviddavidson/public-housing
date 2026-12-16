@@ -128,6 +128,11 @@ const findings = {
   },
   states: geo.states.slice(0, 5),
   residentSeries: resSeries,
+  counties: await (async () => {
+    const c = await read('counties.json');
+    const withUnits = c.counties.filter((x) => x.units > 0);
+    return { withPublicHousing: withUnits.length, total: c.totalCounties, top: withUnits.slice(0, 5) };
+  })(),
   closing: await (async () => {
     const d = await read('developments.json');
     const g = (k) => d.fields.indexOf(k);

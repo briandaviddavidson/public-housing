@@ -265,6 +265,47 @@
       "yearsInPlace": 12.2
     }
   ],
+  "counties": {
+    "withPublicHousing": 1840,
+    "total": 3231,
+    "top": [
+      {
+        "fips": "36061",
+        "st": "NY",
+        "units": 51727,
+        "developments": 43,
+        "name": "New York"
+      },
+      {
+        "fips": "36047",
+        "st": "NY",
+        "units": 44570,
+        "developments": 40,
+        "name": "Kings"
+      },
+      {
+        "fips": "36005",
+        "st": "NY",
+        "units": 28925,
+        "developments": 26,
+        "name": "Bronx"
+      },
+      {
+        "fips": "72127",
+        "st": "PR",
+        "units": 18123,
+        "developments": 62,
+        "name": "San Juan"
+      },
+      {
+        "fips": "17031",
+        "st": "IL",
+        "units": 15031,
+        "developments": 109,
+        "name": "Cook"
+      }
+    ]
+  },
   "closing": {
     "developments": 809,
     "units": 66840,

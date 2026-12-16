@@ -7,6 +7,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readLayer, cleanRow, BUILDING_TYPES, STATUS } from './lib/arcgis.mjs';
+import { geoContains, geoBounds, geoCentroid, geoDistance } from 'd3';
+import { feature } from 'topojson-client';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RAW = path.join(ROOT, 'data', 'raw');
@@ -186,6 +188,40 @@ note('Developments', `${fmt(noBuildings)} projects have no matching active or pi
 note('Developments', `Resident averages are suppressed (-4) for ${fmt(devLayer.filter((d) => d._suppressed).length)} projects with 10 or fewer reporting households; the lookup shows "not reported" for those.`);
 note('Developments', `${fmt(devLayer.filter((d) => d.MONTHS_WAITING === 0).length)} projects report an average wait of exactly 0 months (including most of NYCHA). That reads as missing admissions data rather than instant move-ins, so the lookup shows it as not available.`);
 note('Developments', '"Year opened" for a project is the units-weighted median of its buildings\' dates of full availability.');
+// County for each development: point-in-polygon against the Census county
+// outlines the map draws (us-atlas counties-10m), so the choropleth and the
+// dots always agree. Points just off a simplified coastline go to the nearest
+// county in the same state.
+{
+  const us = JSON.parse(await fs.readFile(path.join(ROOT, 'node_modules', 'us-atlas', 'counties-10m.json'), 'utf8'));
+  const counties = feature(us, us.objects.counties).features.map((f) => ({ id: f.id, f, b: geoBounds(f), c: geoCentroid(f) }));
+  const inBox = (b, p) => (b[0][0] <= b[1][0] ? p[0] >= b[0][0] && p[0] <= b[1][0] : true) && p[1] >= b[0][1] && p[1] <= b[1][1];
+  const stFips = new Map();
+  const unmatched = [];
+  for (const d of developments) {
+    const p = [d.lon, d.lat];
+    const hit = counties.find((c) => inBox(c.b, p) && geoContains(c.f, p));
+    if (hit) { d.county = hit.id; stFips.set(d.st, hit.id.slice(0, 2)); } else unmatched.push(d);
+  }
+  for (const d of unmatched) {
+    const pre = stFips.get(d.st);
+    const pool = counties.filter((c) => !pre || c.id.startsWith(pre));
+    d.county = pool.reduce((best, c) => (geoDistance(c.c, [d.lon, d.lat]) < geoDistance(best.c, [d.lon, d.lat]) ? c : best)).id;
+  }
+  note('Developments', `Each development is placed in a county by its HUD coordinates (point-in-polygon against Census county outlines). ${fmt(developments.length - unmatched.length)} fall inside a county; ${fmt(unmatched.length)} sit just off a simplified coastline and are assigned to the nearest county in the same state. Developments geocoded only to a ZIP or tract centroid can, rarely, land in a neighboring county.`);
+  const byCounty = new Map();
+  for (const d of developments) {
+    const c = byCounty.get(d.county) ?? { fips: d.county, st: d.st, units: 0, developments: 0 };
+    c.units += d.units; c.developments++;
+    byCounty.set(d.county, c);
+  }
+  const names = new Map(counties.map((c) => [c.id, c.f.properties.name]));
+  await writeJson('counties.json', {
+    totalCounties: counties.length,
+    counties: [...byCounty.values()].map((c) => ({ ...c, name: names.get(c.fips) })).sort((a, b) => b.units - a.units),
+  });
+}
+
 // Compact for the browser: agency names in a lookup table, percentages rounded.
 const round = (v) => (v == null ? null : Math.round(v));
 const devFields = Object.keys(developments[0]).filter((k) => k !== 'phaName');

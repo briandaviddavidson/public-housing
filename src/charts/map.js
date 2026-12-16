@@ -7,7 +7,7 @@
 // Drawn with d3 (not Plot) so the slider can show and hide 6,000 dots without
 // rebuilding the map. Albers projection with Puerto Rico, the Virgin Islands
 // and Guam inset: Puerto Rico's housing agency is the second largest.
-import { geoPath, scaleSqrt, Delaunay, select } from 'd3';
+import { geoPath, scaleSqrt, scaleThreshold, Delaunay, select } from 'd3';
 import { feature, mesh } from 'topojson-client';
 import us from 'us-atlas/counties-10m.json';
 import { geoAlbersUsaTerritories } from 'd3-composite-projections';
@@ -16,12 +16,20 @@ import { C, fmt, dataTable } from './theme.js';
 export const mapSource = 'HUD Public Housing Developments and Buildings (eGIS). One dot per HUD project, sized by units; year opened is the median date of full availability of its buildings. County and state boundaries: U.S. Census Bureau via us-atlas.';
 
 const statesGeo = feature(us, us.objects.states);
+const countiesGeo = feature(us, us.objects.counties).features;
 const countyLines = mesh(us, us.objects.counties, (a, b) => a !== b && a.id.slice(0, 2) === b.id.slice(0, 2));
+
+// Choropleth: public housing units per county, one blueprint hue light to dark.
+const BREAKS = [1, 100, 500, 1000, 5000, 20000];
+const RAMP = ['#cfe0f2', '#a9c7e6', '#7ea9d6', '#5089c2', '#2c63a5', '#1f3a5f'];
+const shade = scaleThreshold().domain(BREAKS.slice(1)).range(RAMP);
+const STATE_ABBR = { '01': 'AL', '02': 'AK', '04': 'AZ', '05': 'AR', '06': 'CA', '08': 'CO', '09': 'CT', 10: 'DE', 11: 'DC', 12: 'FL', 13: 'GA', 15: 'HI', 16: 'ID', 17: 'IL', 18: 'IN', 19: 'IA', 20: 'KS', 21: 'KY', 22: 'LA', 23: 'ME', 24: 'MD', 25: 'MA', 26: 'MI', 27: 'MN', 28: 'MS', 29: 'MO', 30: 'MT', 31: 'NE', 32: 'NV', 33: 'NH', 34: 'NJ', 35: 'NM', 36: 'NY', 37: 'NC', 38: 'ND', 39: 'OH', 40: 'OK', 41: 'OR', 42: 'PA', 44: 'RI', 45: 'SC', 46: 'SD', 47: 'TN', 48: 'TX', 49: 'UT', 50: 'VT', 51: 'VA', 53: 'WA', 54: 'WV', 55: 'WI', 56: 'WY', 60: 'AS', 66: 'GU', 69: 'MP', 72: 'PR', 78: 'VI' };
+const countyLabel = (f) => `${f.properties.name}${f.id.startsWith('72') ? '' : f.id.startsWith('22') ? ' Parish' : ' County'}, ${STATE_ABBR[f.id.slice(0, 2)] ?? ''}`;
 const stateLines = mesh(us, us.objects.states, (a, b) => a !== b);
 const outline = mesh(us, us.objects.states, (a, b) => a === b);
 
 // Survives redraws on resize, so the slider keeps its place.
-const state = { year: null, playing: null, counties: true };
+const state = { year: null, playing: null, counties: true, view: 'dots' };
 
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -54,6 +62,10 @@ export function renderMap(el, devs, f, geo) {
       <span class="visually-hidden">Show developments opened by</span>
       <input type="range" min="${minYear}" max="${maxYear}" step="1" value="${state.year}" />
     </label>
+    <div class="map__view" role="group" aria-label="Map view">
+      <button type="button" data-view="dots" aria-pressed="${state.view === 'dots'}">Developments</button>
+      <button type="button" data-view="counties" aria-pressed="${state.view === 'counties'}">Counties</button>
+    </div>
     <label class="map__toggle"><input type="checkbox" ${state.counties ? 'checked' : ''} /> County lines</label>
     <p class="map__readout" aria-live="polite"></p>`;
   const playBtn = controls.querySelector('.map__play');
@@ -61,22 +73,30 @@ export function renderMap(el, devs, f, geo) {
   const readout = controls.querySelector('.map__readout');
   const countyToggle = controls.querySelector('.map__toggle input');
 
+  const viewBtns = [...controls.querySelectorAll('.map__view button')];
+  const toggleLabel = controls.querySelector('.map__toggle');
+
   const key = document.createElement('div');
   key.className = 'chart-legend map__key';
-  key.innerHTML = `
+  const dotsKey = `
     <span><i class="map__keydot" style="background:${C.series}"></i>Public housing development</span>
     <span><i class="map__keydot" style="background:${C.series};box-shadow:0 0 0 2px ${C.brick}"></i>Some units slated for demolition or sale</span>
     <span><i class="map__keydot" style="background:${C.brick}"></i>All units slated for demolition or sale</span>`;
+  const countiesKey = `<span class="map__ramp-label">Public housing units in the county</span>
+    <span class="map__ramp">${RAMP.map((c, i) => `<span><i style="background:${c}"></i>${i === RAMP.length - 1 ? `${fmt.format(BREAKS[i])}+` : `${fmt.format(BREAKS[i])}–${fmt.format(BREAKS[i + 1] - 1)}`}</span>`).join('')}
+    <span><i style="background:#ffffff;border:1px solid #c5d0d8"></i>None</span></span>`;
 
   const svg = select(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
     .attr('viewBox', `0 0 ${width} ${height}`).attr('width', width).attr('height', height)
     .attr('aria-hidden', 'true').style('max-width', '100%').style('height', 'auto');
-  svg.append('path').datum(statesGeo).attr('d', path).attr('fill', '#f3f6f8');
+  const land = svg.append('path').datum(statesGeo).attr('d', path).attr('fill', '#f3f6f8');
+  const countyFill = svg.append('g').selectAll('path').data(countiesGeo).join('path')
+    .attr('d', path).attr('fill', 'none').attr('class', 'map__county');
   const counties = svg.append('path').datum(countyLines).attr('d', path).attr('fill', 'none').attr('stroke', '#d3dce3').attr('stroke-width', narrow ? 0.25 : 0.45)
     .attr('display', state.counties ? null : 'none');
   countyToggle.addEventListener('change', () => {
     state.counties = countyToggle.checked;
-    counties.attr('display', state.counties ? null : 'none');
+    setView(state.view);
   });
   svg.append('path').datum(stateLines).attr('d', path).attr('fill', 'none').attr('stroke', '#a9bccc').attr('stroke-width', narrow ? 0.6 : 0.8);
   svg.append('path').datum(outline).attr('d', path).attr('fill', 'none').attr('stroke', '#9fb6cf').attr('stroke-width', 0.9);
@@ -85,7 +105,8 @@ export function renderMap(el, devs, f, geo) {
   // filled when all of them are, outlined when only some are.
   const allSlated = (d) => d.pipeline > 0 && d.pipeline >= d.units;
   const someSlated = (d) => d.pipeline > 0 && d.pipeline < d.units;
-  const dots = svg.append('g')
+  const dotsLayer = svg.append('g');
+  const dots = dotsLayer
     .selectAll('circle').data(pts).join('circle')
     .attr('cx', (x) => x.p[0]).attr('cy', (x) => x.p[1]).attr('r', (x) => r(x.d.units))
     .attr('fill', (x) => (allSlated(x.d) ? C.brick : C.series))
@@ -104,6 +125,24 @@ export function renderMap(el, devs, f, geo) {
   frame.className = 'map__frame';
   frame.append(svg.node(), tip);
 
+  // Units per county for the developments currently shown.
+  let countyTotals = new Map();
+
+  function setView(view) {
+    state.view = view;
+    viewBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+    const choro = view === 'counties';
+    dotsLayer.attr('display', choro ? 'none' : null);
+    ring.attr('display', choro ? 'none' : null);
+    countyFill.attr('pointer-events', choro ? 'all' : 'none');
+    land.attr('fill', choro ? '#ffffff' : '#f3f6f8');
+    counties.attr('display', choro || state.counties ? null : 'none');
+    toggleLabel.hidden = choro;
+    key.innerHTML = choro ? countiesKey : dotsKey;
+    apply(state.year);
+  }
+  viewBtns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+
   let visible = pts;
   let delaunay = Delaunay.from(pts, (x) => x.p[0], (x) => x.p[1]);
 
@@ -120,7 +159,19 @@ export function renderMap(el, devs, f, geo) {
     ring.selectAll('circle').data(atEnd ? [] : fresh).join('circle')
       .attr('cx', (x) => x.p[0]).attr('cy', (x) => x.p[1]).attr('r', (x) => r(x.d.units) + 1.5);
     const units = visible.reduce((s, x) => s + x.d.units, 0);
-    readout.textContent = atEnd
+    countyTotals = new Map();
+    for (const x of visible) {
+      const c = countyTotals.get(x.d.county) ?? { units: 0, devs: 0 };
+      c.units += x.d.units; c.devs++;
+      countyTotals.set(x.d.county, c);
+    }
+    countyFill.attr('fill', (c) => (state.view === 'counties' && countyTotals.get(c.id)?.units > 0 ? shade(countyTotals.get(c.id).units) : 'none'));
+    const withUnits = [...countyTotals.values()].filter((c) => c.units > 0).length;
+    readout.textContent = state.view === 'counties'
+      ? (atEnd
+        ? `${fmt.format(withUnits)} of ${fmt.format(countiesGeo.length)} counties have public housing today, ${fmt.format(units)} units in all.`
+        : `Opened by ${year}: today's developments in ${fmt.format(withUnits)} counties, ${fmt.format(units)} units.`)
+      : atEnd
       ? `All ${fmt.format(visible.length)} developments in HUD's records today, ${fmt.format(units)} units${unknownYear.length ? ` (including ${unknownYear.length} with no recorded opening year)` : ''}.`
       : `Opened by ${year}: ${fmt.format(visible.length)} of today's developments, ${fmt.format(units)} units.${fresh.length ? ` ${fmt.format(fresh.length)} opened in ${year} (ringed).` : ''}`;
     tip.hidden = true;
@@ -156,8 +207,30 @@ export function renderMap(el, devs, f, geo) {
   slider.addEventListener('input', () => { stop(); apply(+slider.value); });
   playBtn.addEventListener('click', () => (state.playing ? stop() : play()));
 
-  // Tooltip: nearest visible dot within reach of the pointer.
+  const place = (px, py, flip) => {
+    const scale = svg.node().clientWidth / width;
+    tip.style.left = `${px * scale}px`;
+    tip.style.top = `${py * scale}px`;
+    tip.classList.toggle('map__tip--left', flip);
+    tip.hidden = false;
+  };
+
+  // Tooltip: the county under the pointer, or the nearest visible dot.
   svg.on('pointermove', (event) => {
+    if (state.view === 'counties') {
+      const c = select(event.target).datum();
+      if (!c?.properties) { tip.hidden = true; return; }
+      const t = countyTotals.get(c.id);
+      tip.innerHTML = '';
+      const name = document.createElement('strong');
+      name.textContent = countyLabel(c);
+      tip.append(name, document.createElement('br'), document.createTextNode(t
+        ? `${fmt.format(t.units)} units in ${fmt.format(t.devs)} development${t.devs === 1 ? '' : 's'}`
+        : 'No public housing in HUD\'s records'));
+      const [px, py] = path.centroid(c);
+      place(px, py, px > width * 0.6);
+      return;
+    }
     const [mx, my] = [event.offsetX * (width / svg.node().clientWidth), event.offsetY * (height / svg.node().clientHeight)];
     const i = delaunay.find(mx, my);
     const hit = visible[i];
@@ -175,18 +248,14 @@ export function renderMap(el, devs, f, geo) {
       slated.textContent = allSlated(d) ? 'All units slated for demolition or sale' : `${fmt.format(d.pipeline)} units slated for demolition or sale`;
       tip.append(document.createElement('br'), slated);
     }
-    const scale = svg.node().clientWidth / width;
-    tip.style.left = `${hit.p[0] * scale}px`;
-    tip.style.top = `${hit.p[1] * scale}px`;
-    tip.classList.toggle('map__tip--left', hit.p[0] > width * 0.6);
-    tip.hidden = false;
+    place(hit.p[0], hit.p[1], hit.p[0] > width * 0.6);
   });
   svg.on('pointerleave', () => { tip.hidden = true; });
 
   wrap.append(controls, key, frame,
     dataTable('Public housing units by state or territory', ['State or territory', 'Units'],
       geo.states.map((s) => [s.st, fmt.format(s.units)])));
-  apply(state.year);
+  setView(state.view);
   void f;
   return wrap;
 }
