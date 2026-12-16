@@ -131,7 +131,21 @@ const findings = {
   counties: await (async () => {
     const c = await read('counties.json');
     const withUnits = c.counties.filter((x) => x.units > 0);
-    return { withPublicHousing: withUnits.length, total: c.totalCounties, top: withUnits.slice(0, 5) };
+    const popTotal = Object.values(c.population ?? {}).reduce((t, v) => t + v, 0);
+    const unitsWithPop = withUnits.filter((x) => x.population).reduce((t, x) => t + x.units, 0);
+    const rated = withUnits.filter((x) => x.population).map((x) => ({ ...x, perThousand: +((x.units / x.population) * 1000).toFixed(1) }))
+      .sort((a, b) => b.perThousand - a.perThousand);
+    const top20 = rated.slice(0, 20);
+    return {
+      withPublicHousing: withUnits.length, total: c.totalCounties, top: withUnits.slice(0, 5),
+      populationVintage: c.populationSource?.vintage ?? null,
+      nationalPerThousand: popTotal ? +((unitsWithPop / popTotal) * 1000).toFixed(1) : null,
+      topRate: rated.slice(0, 5).map(({ name, st, units, population, perThousand }) => ({ name, st, units, population, perThousand })),
+      top20Under25k: top20.filter((x) => x.population < 25000).length,
+      top20PuertoRico: top20.filter((x) => x.st === 'PR').length,
+      largeCountyTop: rated.filter((x) => x.population >= 1000000).slice(0, 3).map(({ name, st, perThousand }) => ({ name, st, perThousand })),
+      noPopulation: c.totalCounties - Object.keys(c.population ?? {}).length,
+    };
   })(),
   closing: await (async () => {
     const d = await read('developments.json');

@@ -26,8 +26,10 @@ const METRICS = {
   perCapita: {
     label: 'Per 1,000 residents',
     legend: 'Public housing units per 1,000 residents',
-    breaks: [0, 1, 2.5, 5, 10, 20],
-    fmtBreak: (v) => (v === 0 ? '<1' : String(v)),
+    // Roughly the spread of counties that have public housing: the 25th,
+    // 50th, 75th and 95th percentiles are about 2, 4, 8.5 and 18 per 1,000.
+    breaks: [0, 2, 4, 8, 15, 30],
+    fmtBreak: (v) => String(v),
     value: (t, pop) => (pop ? (t.units / pop) * 1000 : null),
   },
   units: {
@@ -40,11 +42,23 @@ const METRICS = {
 };
 const POP = countyData.population ?? {};
 const HAS_POP = Object.keys(POP).length > 0;
-const rampLabels = (m) => m.breaks.map((b, i) => (i === m.breaks.length - 1
-  ? `${m.fmtBreak(b)}+`
-  : i === 0 && m === METRICS.perCapita ? 'Under 1' : `${m.fmtBreak(b)}–${m === METRICS.perCapita ? m.breaks[i + 1] : fmt.format(m.breaks[i + 1] - 1)}`));
+const rampLabels = (m) => m.breaks.map((b, i) => {
+  if (i === m.breaks.length - 1) return `${m.fmtBreak(b)}+`;
+  if (m === METRICS.perCapita) return i === 0 ? `Under ${m.breaks[1]}` : `${b}–${m.breaks[i + 1]}`;
+  return `${m.fmtBreak(b)}–${fmt.format(m.breaks[i + 1] - 1)}`;
+});
 const STATE_ABBR = { '01': 'AL', '02': 'AK', '04': 'AZ', '05': 'AR', '06': 'CA', '08': 'CO', '09': 'CT', 10: 'DE', 11: 'DC', 12: 'FL', 13: 'GA', 15: 'HI', 16: 'ID', 17: 'IL', 18: 'IN', 19: 'IA', 20: 'KS', 21: 'KY', 22: 'LA', 23: 'ME', 24: 'MD', 25: 'MA', 26: 'MI', 27: 'MN', 28: 'MS', 29: 'MO', 30: 'MT', 31: 'NE', 32: 'NV', 33: 'NH', 34: 'NJ', 35: 'NM', 36: 'NY', 37: 'NC', 38: 'ND', 39: 'OH', 40: 'OK', 41: 'OR', 42: 'PA', 44: 'RI', 45: 'SC', 46: 'SD', 47: 'TN', 48: 'TX', 49: 'UT', 50: 'VT', 51: 'VA', 53: 'WA', 54: 'WV', 55: 'WI', 56: 'WY', 60: 'AS', 66: 'GU', 69: 'MP', 72: 'PR', 78: 'VI' };
-const countyLabel = (f) => `${f.properties.name}${f.id.startsWith('72') ? '' : f.id.startsWith('22') ? ' Parish' : ' County'}, ${STATE_ABBR[f.id.slice(0, 2)] ?? ''}`;
+// Independent cities (Virginia's, plus Baltimore, St. Louis and Carson City)
+// have county codes of 500 and up; Alaska has boroughs and census areas, and
+// Puerto Rico municipios, so neither gets a suffix.
+const countyLabel = (f) => {
+  const st = f.id.slice(0, 2), co = +f.id.slice(2);
+  const suffix = ['51', '24', '29', '32'].includes(st) && co >= 500 ? ' city'
+    : st === '22' ? ' Parish'
+      : ['02', '72', '60', '66', '69', '78'].includes(st) ? ''
+        : ' County';
+  return `${f.properties.name}${suffix}, ${STATE_ABBR[st] ?? ''}`;
+};
 const stateLines = mesh(us, us.objects.states, (a, b) => a !== b);
 const outline = mesh(us, us.objects.states, (a, b) => a === b);
 
@@ -112,7 +126,8 @@ export function renderMap(el, devs, f, geo) {
     const labels = rampLabels(m);
     return `<span class="map__ramp-label">${m.legend}</span>
     <span class="map__ramp">${RAMP.map((c, i) => `<span><i style="background:${c}"></i>${labels[i]}</span>`).join('')}
-    <span><i style="background:#ffffff;border:1px solid #c5d0d8"></i>None</span></span>`;
+    <span><i style="background:#ffffff;border:1px solid #c5d0d8"></i>None</span>
+    ${state.metric === 'perCapita' ? '<span><i style="background:repeating-linear-gradient(45deg,#fff 0 2px,#9fb6cf 2px 3.5px);border:1px solid #c5d0d8"></i>Population not available</span>' : ''}</span>`;
   };
 
   const svg = select(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))

@@ -274,37 +274,101 @@
         "st": "NY",
         "units": 51727,
         "developments": 43,
-        "name": "New York"
+        "name": "New York",
+        "population": 1664862
       },
       {
         "fips": "36047",
         "st": "NY",
         "units": 44570,
         "developments": 40,
-        "name": "Kings"
+        "name": "Kings",
+        "population": 2653963
       },
       {
         "fips": "36005",
         "st": "NY",
         "units": 28925,
         "developments": 26,
-        "name": "Bronx"
+        "name": "Bronx",
+        "population": 1406332
       },
       {
         "fips": "72127",
         "st": "PR",
         "units": 18123,
         "developments": 62,
-        "name": "San Juan"
+        "name": "San Juan",
+        "population": 329737
       },
       {
         "fips": "17031",
         "st": "IL",
         "units": 15031,
         "developments": 109,
-        "name": "Cook"
+        "name": "Cook",
+        "population": 5194625
       }
-    ]
+    ],
+    "populationVintage": 2025,
+    "nationalPerThousand": 2.4,
+    "topRate": [
+      {
+        "name": "Cataño",
+        "st": "PR",
+        "units": 1836,
+        "population": 21701,
+        "perThousand": 84.6
+      },
+      {
+        "name": "Norton",
+        "st": "VA",
+        "units": 218,
+        "population": 3477,
+        "perThousand": 62.7
+      },
+      {
+        "name": "San Juan",
+        "st": "PR",
+        "units": 18123,
+        "population": 329737,
+        "perThousand": 55
+      },
+      {
+        "name": "Fulton",
+        "st": "KY",
+        "units": 321,
+        "population": 6218,
+        "perThousand": 51.6
+      },
+      {
+        "name": "Baylor",
+        "st": "TX",
+        "units": 176,
+        "population": 3472,
+        "perThousand": 50.7
+      }
+    ],
+    "top20Under25k": 16,
+    "top20PuertoRico": 5,
+    "largeCountyTop": [
+      {
+        "name": "New York",
+        "st": "NY",
+        "perThousand": 31.1
+      },
+      {
+        "name": "Bronx",
+        "st": "NY",
+        "perThousand": 20.6
+      },
+      {
+        "name": "Kings",
+        "st": "NY",
+        "perThousand": 16.8
+      }
+    ],
+    "noPopulation": 11
   },
   "closing": {
     "developments": 809,

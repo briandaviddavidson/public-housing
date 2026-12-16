@@ -39,6 +39,22 @@ private nor copyrighted and may be copied."
 - An API exists (https://www.huduser.gov/portal/dataset/picture-api.html) but requires an
   account token; the downloadable files cover everything needed, so it isn't used.
 
+## 4. County population (U.S. Census Bureau, Population Estimates Program)
+
+- What: total resident population by county, used for the map's "per 1,000 residents" shading.
+- Files: `co-est{vintage}-alldata.csv` (U.S. counties, POPESTIMATE{vintage}), `cc-est{vintage}-agesex-72.csv`
+  (Puerto Rico municipios, latest YEAR code), and `co-est2021-alldata.csv` for Connecticut's 8 former
+  counties, which the map's outlines still use (newer vintages report Connecticut's 9 planning regions).
+- Folder: https://www2.census.gov/programs-surveys/popest/datasets/
+- Vintage used: 2025 (July 1, 2025). Retrieved 2026-12-16 with `npm run fetch-population`.
+- No key needed. The Census data API (api.census.gov) now requires a key for every request, so it isn't used.
+- Not covered: the U.S. Virgin Islands and Pacific territories; those counties are hatched on the map.
+- License: U.S. government work, public domain.
+
+## 5. County boundaries
+
+- us-atlas 3.0.1 (`counties-10m.json`), derived from the Census Bureau's cartographic boundary files. ISC license.
+
 ## Context figures (cited in text, not charted)
 
 - HUD PD&R: public housing stock peaked at about 1.4 million units in the mid-1990s and
