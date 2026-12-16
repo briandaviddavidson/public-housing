@@ -264,5 +264,10 @@
       "monthsWaiting": 19,
       "yearsInPlace": 12.2
     }
-  ]
+  ],
+  "closing": {
+    "developments": 809,
+    "units": 66840,
+    "entirelySlated": 448
+  }
 }

@@ -21,7 +21,7 @@ const stateLines = mesh(us, us.objects.states, (a, b) => a !== b);
 const outline = mesh(us, us.objects.states, (a, b) => a === b);
 
 // Survives redraws on resize, so the slider keeps its place.
-const state = { year: null, playing: null };
+const state = { year: null, playing: null, counties: true };
 
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -54,27 +54,48 @@ export function renderMap(el, devs, f, geo) {
       <span class="visually-hidden">Show developments opened by</span>
       <input type="range" min="${minYear}" max="${maxYear}" step="1" value="${state.year}" />
     </label>
+    <label class="map__toggle"><input type="checkbox" ${state.counties ? 'checked' : ''} /> County lines</label>
     <p class="map__readout" aria-live="polite"></p>`;
   const playBtn = controls.querySelector('.map__play');
   const slider = controls.querySelector('input');
   const readout = controls.querySelector('.map__readout');
+  const countyToggle = controls.querySelector('.map__toggle input');
+
+  const key = document.createElement('div');
+  key.className = 'chart-legend map__key';
+  key.innerHTML = `
+    <span><i class="map__keydot" style="background:${C.series}"></i>Public housing development</span>
+    <span><i class="map__keydot" style="background:${C.series};box-shadow:0 0 0 2px ${C.brick}"></i>Some units slated for demolition or sale</span>
+    <span><i class="map__keydot" style="background:${C.brick}"></i>All units slated for demolition or sale</span>`;
 
   const svg = select(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
     .attr('viewBox', `0 0 ${width} ${height}`).attr('width', width).attr('height', height)
     .attr('aria-hidden', 'true').style('max-width', '100%').style('height', 'auto');
   svg.append('path').datum(statesGeo).attr('d', path).attr('fill', '#f3f6f8');
-  svg.append('path').datum(countyLines).attr('d', path).attr('fill', 'none').attr('stroke', '#dbe3e9').attr('stroke-width', narrow ? 0.25 : 0.4);
+  const counties = svg.append('path').datum(countyLines).attr('d', path).attr('fill', 'none').attr('stroke', '#d3dce3').attr('stroke-width', narrow ? 0.25 : 0.45)
+    .attr('display', state.counties ? null : 'none');
+  countyToggle.addEventListener('change', () => {
+    state.counties = countyToggle.checked;
+    counties.attr('display', state.counties ? null : 'none');
+  });
   svg.append('path').datum(stateLines).attr('d', path).attr('fill', 'none').attr('stroke', '#a9bccc').attr('stroke-width', narrow ? 0.6 : 0.8);
   svg.append('path').datum(outline).attr('d', path).attr('fill', 'none').attr('stroke', '#9fb6cf').attr('stroke-width', 0.9);
 
+  // Brick marks developments whose units are slated for demolition or sale:
+  // filled when all of them are, outlined when only some are.
+  const allSlated = (d) => d.pipeline > 0 && d.pipeline >= d.units;
+  const someSlated = (d) => d.pipeline > 0 && d.pipeline < d.units;
   const dots = svg.append('g')
-    .attr('fill', C.series).attr('fill-opacity', 0.42).attr('stroke', 'white').attr('stroke-width', 0.3)
     .selectAll('circle').data(pts).join('circle')
-    .attr('cx', (x) => x.p[0]).attr('cy', (x) => x.p[1]).attr('r', (x) => r(x.d.units));
+    .attr('cx', (x) => x.p[0]).attr('cy', (x) => x.p[1]).attr('r', (x) => r(x.d.units))
+    .attr('fill', (x) => (allSlated(x.d) ? C.brick : C.series))
+    .attr('fill-opacity', (x) => (allSlated(x.d) ? 0.75 : 0.42))
+    .attr('stroke', (x) => (someSlated(x.d) ? C.brick : 'white'))
+    .attr('stroke-width', (x) => (someSlated(x.d) ? 1.1 : 0.3));
 
-  // Newest additions for the selected year get the brick ring, so pressing
-  // Play shows where each year's openings landed.
-  const ring = svg.append('g').attr('fill', 'none').attr('stroke', C.brick).attr('stroke-width', 1.4);
+  // Newest additions for the selected year get a dark ring, so pressing Play
+  // shows where each year's openings landed. (Brick is reserved for closures.)
+  const ring = svg.append('g').attr('fill', 'none').attr('stroke', C.ink).attr('stroke-width', 1.4);
 
   const tip = document.createElement('div');
   tip.className = 'map__tip';
@@ -148,6 +169,12 @@ export function renderMap(el, devs, f, geo) {
     tip.append(name, document.createElement('br'),
       document.createTextNode(`${d.city}, ${d.st}`), document.createElement('br'),
       document.createTextNode(`${fmt.format(d.units)} units${d.yearOpened ? ` · opened ${d.yearOpened}` : ''}`));
+    if (d.pipeline > 0) {
+      const slated = document.createElement('span');
+      slated.className = 'map__tipflag';
+      slated.textContent = allSlated(d) ? 'All units slated for demolition or sale' : `${fmt.format(d.pipeline)} units slated for demolition or sale`;
+      tip.append(document.createElement('br'), slated);
+    }
     const scale = svg.node().clientWidth / width;
     tip.style.left = `${hit.p[0] * scale}px`;
     tip.style.top = `${hit.p[1] * scale}px`;
@@ -156,7 +183,7 @@ export function renderMap(el, devs, f, geo) {
   });
   svg.on('pointerleave', () => { tip.hidden = true; });
 
-  wrap.append(controls, frame,
+  wrap.append(controls, key, frame,
     dataTable('Public housing units by state or territory', ['State or territory', 'Units'],
       geo.states.map((s) => [s.st, fmt.format(s.units)])));
   apply(state.year);

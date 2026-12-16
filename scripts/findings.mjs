@@ -128,6 +128,16 @@ const findings = {
   },
   states: geo.states.slice(0, 5),
   residentSeries: resSeries,
+  closing: await (async () => {
+    const d = await read('developments.json');
+    const g = (k) => d.fields.indexOf(k);
+    const pipe = d.rows.filter((x) => x[g('pipeline')] > 0);
+    return {
+      developments: pipe.length,
+      units: pipe.reduce((s, x) => s + x[g('pipeline')], 0),
+      entirelySlated: pipe.filter((x) => x[g('pipeline')] >= x[g('units')]).length,
+    };
+  })(),
 };
 
 await fs.writeFile(path.join(ROOT, 'data', 'findings.json'), JSON.stringify(findings, null, 2));
