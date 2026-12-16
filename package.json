@@ -8,12 +8,13 @@
     "fetch-data": "node scripts/fetch-data.mjs",
     "transform": "node scripts/transform.mjs",
     "findings": "node scripts/findings.mjs",
-    "data": "npm run fetch-data && npm run transform && npm run findings",
+    "data": "npm run fetch-data && npm run fetch-population && npm run transform && npm run findings",
     "dev": "vite",
     "start": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "fetch-population": "node scripts/fetch-population.mjs"
   },
   "dependencies": {
     "@googlemaps/js-api-loader": "^2.1.3",
