@@ -31,9 +31,9 @@ export function renderHero(f) {
   el.className = 'hero';
   el.innerHTML = `
     <div class="hero__inner">
-      <h1>Public housing peaked ${f.trend.yearsSincePeak} years ago</h1>
-      <p class="hero__dek">There were ${fmt.format(peak.units)} public housing units in ${peak.year}.
-        By ${latest.year}, ${fmt.format(lost)} were no longer public housing: demolished, sold,
+      <h1>What’s Left of Public Housing</h1>
+      <p class="hero__numbers">${fmt.format(peak.units)} units in ${peak.year}. ${fmt.format(latest.units)} in ${latest.year}.</p>
+      <p class="hero__dek">The ${fmt.format(lost)} units in between were demolished, sold,
         or converted to other kinds of rental assistance. Of the units still standing,
         ${f.stock.pctOpenedBefore1980}% opened before 1980.</p>
       <svg class="hero__plan" viewBox="0 0 ${w} ${h}" role="img"
