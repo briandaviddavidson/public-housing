@@ -12,6 +12,7 @@ import { feature, mesh } from 'topojson-client';
 import us from 'us-atlas/counties-10m.json';
 import { geoAlbersUsaTerritories } from 'd3-composite-projections';
 import { C, fmt, dataTable } from './theme.js';
+import countyData from '../../data/processed/counties.json';
 
 export const mapSource = 'HUD Public Housing Developments and Buildings (eGIS). One dot per HUD project, sized by units; year opened is the median date of full availability of its buildings. County and state boundaries: U.S. Census Bureau via us-atlas.';
 
@@ -20,16 +21,35 @@ const countiesGeo = feature(us, us.objects.counties).features;
 const countyLines = mesh(us, us.objects.counties, (a, b) => a !== b && a.id.slice(0, 2) === b.id.slice(0, 2));
 
 // Choropleth: public housing units per county, one blueprint hue light to dark.
-const BREAKS = [1, 100, 500, 1000, 5000, 20000];
 const RAMP = ['#cfe0f2', '#a9c7e6', '#7ea9d6', '#5089c2', '#2c63a5', '#1f3a5f'];
-const shade = scaleThreshold().domain(BREAKS.slice(1)).range(RAMP);
+const METRICS = {
+  perCapita: {
+    label: 'Per 1,000 residents',
+    legend: 'Public housing units per 1,000 residents',
+    breaks: [0, 1, 2.5, 5, 10, 20],
+    fmtBreak: (v) => (v === 0 ? '<1' : String(v)),
+    value: (t, pop) => (pop ? (t.units / pop) * 1000 : null),
+  },
+  units: {
+    label: 'Total units',
+    legend: 'Public housing units in the county',
+    breaks: [1, 100, 500, 1000, 5000, 20000],
+    fmtBreak: (v) => fmt.format(v),
+    value: (t) => t.units,
+  },
+};
+const POP = countyData.population ?? {};
+const HAS_POP = Object.keys(POP).length > 0;
+const rampLabels = (m) => m.breaks.map((b, i) => (i === m.breaks.length - 1
+  ? `${m.fmtBreak(b)}+`
+  : i === 0 && m === METRICS.perCapita ? 'Under 1' : `${m.fmtBreak(b)}–${m === METRICS.perCapita ? m.breaks[i + 1] : fmt.format(m.breaks[i + 1] - 1)}`));
 const STATE_ABBR = { '01': 'AL', '02': 'AK', '04': 'AZ', '05': 'AR', '06': 'CA', '08': 'CO', '09': 'CT', 10: 'DE', 11: 'DC', 12: 'FL', 13: 'GA', 15: 'HI', 16: 'ID', 17: 'IL', 18: 'IN', 19: 'IA', 20: 'KS', 21: 'KY', 22: 'LA', 23: 'ME', 24: 'MD', 25: 'MA', 26: 'MI', 27: 'MN', 28: 'MS', 29: 'MO', 30: 'MT', 31: 'NE', 32: 'NV', 33: 'NH', 34: 'NJ', 35: 'NM', 36: 'NY', 37: 'NC', 38: 'ND', 39: 'OH', 40: 'OK', 41: 'OR', 42: 'PA', 44: 'RI', 45: 'SC', 46: 'SD', 47: 'TN', 48: 'TX', 49: 'UT', 50: 'VT', 51: 'VA', 53: 'WA', 54: 'WV', 55: 'WI', 56: 'WY', 60: 'AS', 66: 'GU', 69: 'MP', 72: 'PR', 78: 'VI' };
 const countyLabel = (f) => `${f.properties.name}${f.id.startsWith('72') ? '' : f.id.startsWith('22') ? ' Parish' : ' County'}, ${STATE_ABBR[f.id.slice(0, 2)] ?? ''}`;
 const stateLines = mesh(us, us.objects.states, (a, b) => a !== b);
 const outline = mesh(us, us.objects.states, (a, b) => a === b);
 
 // Survives redraws on resize, so the slider keeps its place.
-const state = { year: null, playing: null, counties: true, view: 'dots' };
+const state = { year: null, playing: null, counties: true, view: 'dots', metric: HAS_POP ? 'perCapita' : 'units' };
 
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -67,13 +87,18 @@ export function renderMap(el, devs, f, geo) {
       <button type="button" data-view="counties" aria-pressed="${state.view === 'counties'}">Counties</button>
     </div>
     <label class="map__toggle"><input type="checkbox" ${state.counties ? 'checked' : ''} /> County lines</label>
+    <div class="map__view map__metric" role="group" aria-label="County shading"${HAS_POP ? '' : ' hidden'}>
+      ${Object.entries(METRICS).map(([k, m]) => `<button type="button" data-metric="${k}" aria-pressed="${state.metric === k}">${m.label}</button>`).join('')}
+    </div>
     <p class="map__readout" aria-live="polite"></p>`;
   const playBtn = controls.querySelector('.map__play');
   const slider = controls.querySelector('input');
   const readout = controls.querySelector('.map__readout');
   const countyToggle = controls.querySelector('.map__toggle input');
 
-  const viewBtns = [...controls.querySelectorAll('.map__view button')];
+  const viewBtns = [...controls.querySelectorAll('.map__view button[data-view]')];
+  const metricGroup = controls.querySelector('.map__metric');
+  const metricBtns = [...metricGroup.querySelectorAll('button')];
   const toggleLabel = controls.querySelector('.map__toggle');
 
   const key = document.createElement('div');
@@ -82,13 +107,18 @@ export function renderMap(el, devs, f, geo) {
     <span><i class="map__keydot" style="background:${C.series}"></i>Public housing development</span>
     <span><i class="map__keydot" style="background:${C.series};box-shadow:0 0 0 2px ${C.brick}"></i>Some units slated for demolition or sale</span>
     <span><i class="map__keydot" style="background:${C.brick}"></i>All units slated for demolition or sale</span>`;
-  const countiesKey = `<span class="map__ramp-label">Public housing units in the county</span>
-    <span class="map__ramp">${RAMP.map((c, i) => `<span><i style="background:${c}"></i>${i === RAMP.length - 1 ? `${fmt.format(BREAKS[i])}+` : `${fmt.format(BREAKS[i])}–${fmt.format(BREAKS[i + 1] - 1)}`}</span>`).join('')}
+  const countiesKey = () => {
+    const m = METRICS[state.metric];
+    const labels = rampLabels(m);
+    return `<span class="map__ramp-label">${m.legend}</span>
+    <span class="map__ramp">${RAMP.map((c, i) => `<span><i style="background:${c}"></i>${labels[i]}</span>`).join('')}
     <span><i style="background:#ffffff;border:1px solid #c5d0d8"></i>None</span></span>`;
+  };
 
   const svg = select(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
     .attr('viewBox', `0 0 ${width} ${height}`).attr('width', width).attr('height', height)
     .attr('aria-hidden', 'true').style('max-width', '100%').style('height', 'auto');
+  svg.append('defs').html('<pattern id="nopop" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="5" stroke="#9fb6cf" stroke-width="1.2"/></pattern>');
   const land = svg.append('path').datum(statesGeo).attr('d', path).attr('fill', '#f3f6f8');
   const countyFill = svg.append('g').selectAll('path').data(countiesGeo).join('path')
     .attr('d', path).attr('fill', 'none').attr('class', 'map__county');
@@ -138,10 +168,13 @@ export function renderMap(el, devs, f, geo) {
     land.attr('fill', choro ? '#ffffff' : '#f3f6f8');
     counties.attr('display', choro || state.counties ? null : 'none');
     toggleLabel.hidden = choro;
-    key.innerHTML = choro ? countiesKey : dotsKey;
+    metricGroup.hidden = !choro || !HAS_POP;
+    metricBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.metric === state.metric)));
+    key.innerHTML = choro ? countiesKey() : dotsKey;
     apply(state.year);
   }
   viewBtns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+  metricBtns.forEach((b) => b.addEventListener('click', () => { state.metric = b.dataset.metric; setView('counties'); }));
 
   let visible = pts;
   let delaunay = Delaunay.from(pts, (x) => x.p[0], (x) => x.p[1]);
@@ -165,7 +198,14 @@ export function renderMap(el, devs, f, geo) {
       c.units += x.d.units; c.devs++;
       countyTotals.set(x.d.county, c);
     }
-    countyFill.attr('fill', (c) => (state.view === 'counties' && countyTotals.get(c.id)?.units > 0 ? shade(countyTotals.get(c.id).units) : 'none'));
+    const m = METRICS[state.metric];
+    const shade = scaleThreshold().domain(m.breaks.slice(1)).range(RAMP);
+    countyFill.attr('fill', (c) => {
+      const t = countyTotals.get(c.id);
+      if (state.view !== 'counties' || !(t?.units > 0)) return 'none';
+      const v = m.value(t, POP[c.id]);
+      return v == null ? 'url(#nopop)' : shade(v);
+    });
     const withUnits = [...countyTotals.values()].filter((c) => c.units > 0).length;
     readout.textContent = state.view === 'counties'
       ? (atEnd
@@ -224,9 +264,13 @@ export function renderMap(el, devs, f, geo) {
       tip.innerHTML = '';
       const name = document.createElement('strong');
       name.textContent = countyLabel(c);
-      tip.append(name, document.createElement('br'), document.createTextNode(t
-        ? `${fmt.format(t.units)} units in ${fmt.format(t.devs)} development${t.devs === 1 ? '' : 's'}`
-        : 'No public housing in HUD\'s records'));
+      const pop = POP[c.id];
+      const lines = t
+        ? [`${fmt.format(t.units)} units in ${fmt.format(t.devs)} development${t.devs === 1 ? '' : 's'}`,
+          pop ? `${((t.units / pop) * 1000).toFixed(1)} per 1,000 residents (pop. ${fmt.format(pop)})` : 'Population not available']
+        : ['No public housing in HUD\'s records', ...(pop ? [`Pop. ${fmt.format(pop)}`] : [])];
+      tip.append(name);
+      for (const l of lines) tip.append(document.createElement('br'), document.createTextNode(l));
       const [px, py] = path.centroid(c);
       place(px, py, px > width * 0.6);
       return;

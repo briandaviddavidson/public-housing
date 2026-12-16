@@ -131,6 +131,58 @@ await writeJson('stock_summary.json', {
   byType,
 });
 
+// ---------------------------------------------------------------- population
+// Reads the Census Population Estimates CSVs in data/raw/census (npm run
+// fetch-population): the newest county vintage, the matching Puerto Rico
+// municipio file, and vintage 2021 for the 8 old Connecticut counties the map
+// still draws (newer vintages use Connecticut's 9 planning regions).
+// Valdez-Cordova, AK (02261), split in 2019, is the sum of its successors,
+// Chugach (02063) and Copper River (02066).
+async function loadPopulation(ids) {
+  const dir = path.join(RAW, 'census');
+  let files = [];
+  try { files = await fs.readdir(dir); } catch { /* none */ }
+  const countyFiles = files.filter((f) => /^co-est(\d{4})-alldata\.csv$/.test(f)).sort();
+  if (!countyFiles.length) {
+    note('Population', 'No Census population files in data/raw/census (run npm run fetch-population); per-resident shading is unavailable.');
+    return { byId: {}, source: null };
+  }
+  const csv = async (f) => {
+    const lines = (await fs.readFile(path.join(dir, f), 'latin1')).split(/\r?\n/).filter(Boolean);
+    const head = lines[0].split(',');
+    return lines.slice(1).map((l) => Object.fromEntries(l.split(',').map((v, i) => [head[i], v])));
+  };
+  const counties = async (vintage) => {
+    const m = new Map();
+    for (const r of await csv(`co-est${vintage}-alldata.csv`)) {
+      if (r.SUMLEV === '050') m.set(`${r.STATE}${r.COUNTY}`, +r[`POPESTIMATE${vintage}`]);
+    }
+    return m;
+  };
+  const latestYear = Math.max(...countyFiles.map((f) => +f.match(/\d{4}/)[0]));
+  const latest = await counties(latestYear);
+  const old = files.includes('co-est2021-alldata.csv') ? await counties(2021) : new Map();
+  const prFile = `cc-est${latestYear}-agesex-72.csv`;
+  if (files.includes(prFile)) {
+    const rows = await csv(prFile);
+    const lastYearCode = String(Math.max(...rows.map((r) => +r.YEAR)));
+    for (const r of rows) if (r.YEAR === lastYearCode) latest.set(`72${r.MUNICIPIO}`, +r.POPESTIMATE);
+  }
+  const byId = {};
+  const fromOld = [], missing = [];
+  for (const id of ids) {
+    if (latest.has(id)) byId[id] = latest.get(id);
+    else if (id === '02261' && latest.has('02063') && latest.has('02066')) byId[id] = latest.get('02063') + latest.get('02066');
+    else if (old.has(id)) { byId[id] = old.get(id); fromOld.push(id); }
+    else missing.push(id);
+  }
+  note('Population', `County population is the Census Bureau's Vintage ${latestYear} Population Estimates (July 1, ${latestYear}) for ${fmt(ids.length - fromOld.length - missing.length)} of ${fmt(ids.length)} map counties, including Puerto Rico's municipios.`);
+  if (fromOld.length) note('Population', `${fmt(fromOld.length)} Connecticut counties (${fromOld.join(', ')}) use the Vintage 2021 estimate (July 1, 2021): the Census now reports Connecticut by planning region, but the map still draws its old counties.`);
+  note('Population', 'Valdez-Cordova, AK (02261), split in 2019, uses the combined population of Chugach (02063) and Copper River (02066).');
+  if (missing.length) note('Population', `No population found for ${fmt(missing.length)} map counties (${missing.slice(0, 12).join(', ')}${missing.length > 12 ? ', ...' : ''}); they are hatched in the per-resident view.`);
+  return { byId, source: { vintage: latestYear, connecticutVintage: fromOld.length ? 2021 : null } };
+}
+
 // ---------------------------------------------------------------- developments
 // One row per HUD project (a "development" in the layer). HUD sometimes splits
 // one campus into several project codes (Queensbridge is NY005000050 and
@@ -216,9 +268,14 @@ note('Developments', '"Year opened" for a project is the units-weighted median o
     byCounty.set(d.county, c);
   }
   const names = new Map(counties.map((c) => [c.id, c.f.properties.name]));
+
+  // County population (Census ACS 5-year), matched to the map's county outlines.
+  const pop = await loadPopulation(counties.map((c) => c.id));
   await writeJson('counties.json', {
     totalCounties: counties.length,
-    counties: [...byCounty.values()].map((c) => ({ ...c, name: names.get(c.fips) })).sort((a, b) => b.units - a.units),
+    populationSource: pop.source,
+    population: pop.byId,
+    counties: [...byCounty.values()].map((c) => ({ ...c, name: names.get(c.fips), population: pop.byId[c.fips] ?? null })).sort((a, b) => b.units - a.units),
   });
 }
 
